@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jelajah Ilmu Zakat</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles to achieve the wooden crate look and desert background */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0B77E 40%, #D4A373 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            max-width: 1000px;
+            width: 95%;
+            padding: 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Styling for the wooden box simulation */
+        .zakat-box {
+            background-color: #A0522D; /* Sienna - Dark wood */
+            border: 8px solid #8B4513; /* Saddle Brown - Crate border */
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.3s, box-shadow 0.2s;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 120px;
+            user-select: none;
+        }
+        
+        @media (min-width: 640px) {
+            .zakat-box {
+                height: 150px;
+            }
+        }
+
+        .zakat-box:not(.opened):hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 255, 0, 0.7);
+        }
+
+        .box-paper {
+            background-color: #F8E3AC; /* Pale Yellow - Scroll/Paper look */
+            border: 2px dashed #D2B48C;
+            padding: 5px;
+            width: 80%;
+            height: 80%;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Luckiest Guy', cursive;
+            font-size: 2.5rem;
+            color: #4A2E1A;
+            text-shadow: 2px 2px 0 #fff;
+        }
+
+        .zakat-box.opened {
+            opacity: 0.5;
+            cursor: default;
+            pointer-events: none;
+            background-color: #4A2E1A; /* Darker background when opened */
+            border-color: #382516;
+        }
+
+        .opened .box-paper {
+            background-color: #ccc;
+            color: #666;
+            font-size: 1.25rem;
+            text-shadow: none;
+        }
+
+        /* Modal/Pop-up Animation */
+        .modal-container {
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal-enter {
+            opacity: 0;
+            transform: scale(0.8) translateY(-50px);
+        }
+        .modal-enter-active {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        .dice-result {
+            font-family: 'Luckiest Guy', cursive;
+            color: #D97706;
+            font-size: 1.5rem; /* Smaller size for better fit */
+            text-shadow: 3px 3px 0 #fff;
+            min-height: 48px; /* Ensure space for text */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: diceRoll 0.5s ease-out;
+            text-align: center;
+        }
+
+        @keyframes diceRoll {
+            0% { transform: scale(0.5) rotate(0deg); opacity: 0; }
+            50% { transform: scale(1.2) rotate(15deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .highlight-box {
+            border: 8px solid #FBBF24 !important; /* Yellow border for highlight */
+            box-shadow: 0 0 20px rgba(251, 191, 36, 1) !important;
+            transform: scale(1.1) !important;
+        }
+
+        /* Styling for Radio Options */
+        .radio-option {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border: 2px solid #D1D5DB; /* light gray border */
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .radio-option:hover {
+            background-color: #F3F4F6; /* very light gray on hover */
+        }
+        
+        .radio-option input[type="radio"]:checked + .option-label {
+            font-weight: bold;
+            color: #1D4ED8; /* Blue text for selected option */
+        }
+    </style>
+</head>
+<body onload="initGame()">
+    <!-- Game Container -->
+    <div id="game-container" class="game-container">
+        
+        <!-- Judul: Jelajah Ilmu Zakat -->
+        <h1 class="text-3xl sm:text-4xl font-black text-center text-gray-800 mb-4">Jelajah Ilmu Zakat</h1>
+        <p id="score-display" class="text-lg font-bold text-right mb-4 text-green-700">Skor: 0</p>
+        
+        <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-4 mb-8">
+            <button id="roll-dice-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-full transition duration-150 shadow-lg hover:shadow-xl active:scale-95 flex items-center" disabled>
+                <span class="text-2xl mr-2">🎲</span> Kocok Kotak Acak
+            </button>
+            <!-- Teks status dadu diubah, bintang-bintang dihilangkan -->
+            <div id="dice-status" class="dice-result">Kocok tombol di samping untuk menentukan nomor kotak!</div>
+        </div>
+
+        <!-- Grid for 15 boxes (5 columns, 3 rows) -->
+        <div id="box-grid" class="grid grid-cols-5 gap-4 sm:gap-6 justify-center">
+            <!-- Boxes will be generated here -->
+        </div>
+        
+    </div>
+
+    <!-- 1. Welcome Modal (Pop-up Selamat Datang & Petunjuk) -->
+    <div id="welcome-modal" class="modal-container fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50">
+        <div id="welcome-content" class="bg-white rounded-xl p-6 sm:p-10 shadow-2xl w-full max-w-lg transition duration-300 modal-enter-active">
+            <h2 class="text-3xl font-black mb-4 text-blue-600 font-['Luckiest_Guy'] text-center">Selamat Datang di Jelajah Ilmu Zakat!</h2>
+            <p class="text-lg mb-4 font-semibold text-gray-700 text-center">Uji pengetahuanmu tentang Zakat dengan membuka 15 kotak pertanyaan.</p>
+            
+            <h3 class="text-xl font-bold mt-6 mb-3 text-red-600">Petunjuk Permainan:</h3>
+            <ul class="list-disc list-inside space-y-2 text-gray-700 pl-4">
+                <!-- Perbaikan penanda tebal -->
+                <li>Klik tombol <strong>"Kocok Kotak Acak"</strong> untuk menentukan nomor kotak yang harus Anda jawab.</li>
+                <li>Anda <strong>wajib</strong> memilih kotak dengan nomor yang telah diundi (jika kotak tersebut belum dibuka).</li>
+                <li>Jawab pertanyaan pilihan ganda yang muncul di pop-up.</li>
+                <li>Setiap jawaban benar bernilai <strong>10 poin</strong>.</li>
+                <li>Selesaikan ke-15 kotak untuk melihat skor akhir dan gelar <strong>Ahli Zakat</strong>!</li>
+            </ul>
+
+            <button id="start-game-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition duration-150 active:scale-95 mt-8">
+                Mulai Bermain
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. Question Modal (Pop-up Pertanyaan) -->
+    <div id="question-modal" class="hidden modal-container fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50">
+        <div id="modal-content" class="bg-white rounded-xl p-6 sm:p-10 shadow-2xl w-full max-w-lg transition duration-300">
+            <h2 class="text-2xl font-bold mb-4 text-red-600">Pertanyaan Zakat dari Kotak <span id="box-number-display"></span></h2>
+            
+            <p id="question-text" class="text-xl mb-6 font-semibold text-gray-700"></p>
+            
+            <!-- Answer Input Section (Pilihan Ganda/Multiple Choice) -->
+            <div id="answer-section">
+                <!-- Radio button options generated here by JS -->
+                <div id="options-container" class="mb-6 space-y-2"></div>
+                <button id="submit-answer-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition duration-150 active:scale-95">
+                    Kirim Jawaban
+                </button>
+            </div>
+            
+            <!-- Result/Explanation Section (Discussion) -->
+            <div id="result-section" class="hidden">
+                <p id="result-message" class="text-xl font-bold mb-4"></p>
+                <p id="explanation-text" class="text-gray-600 mb-6 italic"></p>
+                <button id="close-modal-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition duration-150 active:scale-95">
+                    Tutup dan Lanjut Main
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Game Over Modal (Pop-up Skor Akhir) -->
+    <div id="gameover-modal" class="hidden modal-container fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50">
+        <div id="gameover-content" class="bg-white rounded-xl p-8 sm:p-12 shadow-2xl w-full max-w-md text-center transition duration-300 modal-enter">
+            <h2 class="text-4xl font-black mb-4 text-yellow-600 font-['Luckiest_Guy']">SELAMAT!</h2>
+            <p class="text-2xl font-bold mb-6 text-gray-800">Anda telah menyelesaikan Jelajah Ilmu Zakat!</p>
+            
+            <!-- Pesan Ahli Zakat -->
+            <div class="bg-blue-100 p-4 rounded-lg mb-8 border-4 border-blue-500">
+                <p class="text-xl font-bold text-blue-700">Selamat! Anda telah menjadi AHLI ZAKAT!</p>
+            </div>
+
+            <div class="bg-green-100 p-4 rounded-lg mb-8 border-4 border-green-500">
+                <p class="text-lg text-green-700 font-semibold">Skor Akhir Anda:</p>
+                <p id="final-score-display" class="text-6xl font-black text-green-600 mt-2">0</p>
+            </div>
+            <button id="restart-game-btn" onclick="window.location.reload()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition duration-150 active:scale-95">
+                Main Lagi
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Array of Zakat Questions (Multiple Choice)
+        const ZAKAT_QUESTIONS = [
+            {
+                q: "Apa makna bahasa dari kata 'zaka'?",
+                options: ["A. Membayar", "B. Suci, baik, berkah", "C. Wajib", "D. Rukun"],
+                a: "B",
+                exp: "Secara bahasa, Zakat berarti suci, baik, berkah, tumbuh, dan berkembang. Ini mencerminkan pembersihan jiwa dan harta."
+            },
+            {
+                q: "Apa hukum zakat bagi setiap Muslim yang memenuhi syarat (nisab dan haul)?",
+                options: ["A. Sunnah muakkadah", "B. Wajib 'ain", "C. Mubah", "D. Fardhu kifayah"],
+                a: "B",
+                exp: "Hukum zakat adalah wajib 'ain (kewajiban individu) bagi setiap Muslim yang memenuhi syarat, dan merupakan rukun Islam ketiga."
+            },
+            {
+                q: "Zakat diri yang wajib dikeluarkan setiap Muslim menjelang hari raya Idul Fitri dinamakan...",
+                options: ["A. Zakat Maal", "B. Zakat Rikaz", "C. Zakat Fitrah", "D. Zakat Profesi"],
+                a: "C",
+                exp: "Zakat Fitrah (zakat al-fitr) adalah zakat yang diwajibkan atas setiap jiwa pada bulan Ramadhan, menjelang Idul Fitri."
+            },
+            {
+                q: "Batas minimal harta (nisab) untuk Zakat Emas adalah setara dengan...",
+                options: ["A. 80 gram", "B. 85 gram", "C. 595 gram", "D. 100 gram"],
+                a: "B",
+                exp: "Nisab Zakat Emas, Perak, Uang, dan Surat Berharga lainnya ditetapkan setara dengan 85 gram emas."
+            },
+            {
+                q: "Berapa kadar zakat yang wajib dikeluarkan untuk Zakat Maal (emas, perak, uang) jika sudah mencapai nisab dan haul?",
+                options: ["A. 5%", "B. 10%", "C. 2.5%", "D. 20%"],
+                a: "C",
+                exp: "Kadar zakat untuk harta simpanan (Zakat Maal) yang telah mencapai nisab dan haul adalah 2.5%."
+            },
+            {
+                q: "Berapa nisab hasil panen pertanian yang mewajibkan seseorang mengeluarkan zakat?",
+                options: ["A. 85 gram", "B. 40 ekor", "C. 653 kg gabah kering", "D. 595 gram"],
+                a: "C",
+                exp: "Nisab hasil pertanian (seperti padi) adalah ± 653 kg gabah kering."
+            },
+            {
+                q: "Jika hasil pertanian diairi dengan biaya irigasi, berapa persen kadar zakat yang harus dikeluarkan?",
+                options: ["A. 2.5%", "B. 5%", "C. 10%", "D. 20%"],
+                a: "B",
+                exp: "Kadar zakat pertanian: 10% jika tanpa biaya irigasi (air hujan), dan 5% jika menggunakan biaya irigasi."
+            },
+            {
+                q: "Jenis zakat apa yang waktu pengeluarannya TIDAK perlu menunggu Haul (satu tahun)?",
+                options: ["A. Zakat Perniagaan dan Emas", "B. Zakat Peternakan", "C. Zakat Pertanian dan Rikaz", "D. Zakat Pendapatan/Jasa"],
+                a: "C",
+                exp: "Zakat Pertanian dikeluarkan saat panen, dan Zakat Rikaz (harta temuan) dikeluarkan saat ditemukan. Keduanya tanpa syarat Haul."
+            },
+            {
+                q: "Berikut ini yang BUKAN merupakan syarat wajib bagi seorang Muzakki (orang yang wajib berzakat) adalah...",
+                options: ["A. Beragama Islam", "B. Merdeka", "C. Memiliki harta mencapai nisab dan haul", "D. Belum menikah"],
+                a: "D",
+                exp: "Syarat Muzakki adalah Islam, merdeka, dan memiliki harta yang mencapai nisab dan haul. Status pernikahan tidak mempengaruhi kewajiban zakat harta."
+            },
+            {
+                q: "Golongan penerima zakat (mustahik) yang ingin memerdekakan dirinya disebut...",
+                options: ["A. Muallaf", "B. Gharimin", "C. Riqab", "D. Ibnu Sabil"],
+                a: "C",
+                exp: "Riqab adalah budak atau hamba sahaya yang ingin memerdekakan dirinya."
+            },
+            {
+                q: "Ada berapa total golongan (Asnaf) penerima zakat yang disebutkan dalam Al-Qur'an (QS. At-Taubah: 60)?",
+                options: ["A. 6 golongan", "B. 7 golongan", "C. 8 golongan", "D. 5 golongan"],
+                a: "C",
+                exp: "Mustahik terdiri dari 8 golongan (Asnaf): Fakir, Miskin, Amil, Muallaf, Riqab, Gharimin, Fisabilillah, dan Ibnu Sabil."
+            },
+            {
+                q: "Apa pengertian dari 'Haul' dalam konteks perhitungan Zakat Maal?",
+                options: ["A. Jumlah minimal harta", "B. Batas waktu satu tahun kepemilikan", "C. Kadar zakat yang wajib dikeluarkan", "D. Tempat penyimpanan harta"],
+                a: "B",
+                exp: "Haul adalah jangka waktu kepemilikan harta yang telah mencapai nisab, yaitu satu tahun Hijriah secara terus menerus."
+            },
+            {
+                q: "Berapa kadar zakat yang harus dikeluarkan untuk Zakat Rikaz (Harta Temuan)?",
+                options: ["A. 2.5%", "B. 5%", "C. 10%", "D. 20%"],
+                a: "D",
+                exp: "Zakat Rikaz (harta temuan) memiliki kadar zakat sebesar 20% langsung dari nilai harta saat ditemukan, tanpa syarat Haul."
+            },
+            {
+                q: "Zakat yang dikeluarkan dari gaji bulanan atau honor profesi disebut...",
+                options: ["A. Zakat Perniagaan", "B. Zakat Rikaz", "C. Zakat Peternakan", "D. Zakat Pendapatan/Jasa"],
+                a: "D",
+                exp: "Zakat Pendapatan/Jasa (Zakat Profesi) dikeluarkan dari penghasilan yang diperoleh dari pekerjaan atau profesi."
+            },
+            {
+                q: "Golongan mustahik yang berjuang di jalan Allah dalam bentuk kegiatan dakwah, jihad, dan sebagainya disebut...",
+                options: ["A. Fakir", "B. Fisabilillah", "C. Gharimin", "D. Ibnu Sabil"],
+                a: "B",
+                exp: "Fisabilillah adalah salah satu dari delapan asnaf, merujuk pada mereka yang berjuang di jalan Allah."
+            }
+        ];
+
+        // Konstanta baru untuk nilai skor
+        const POINTS_PER_CORRECT_ANSWER = 10;
+
+        let gameState = {
+            score: 0,
+            openedBoxes: new Set(),
+            questions: [],
+            currentBoxId: null,
+            diceRollResult: null // Stores the result of the last dice roll (1-15)
+        };
+
+        const NUM_BOXES = ZAKAT_QUESTIONS.length; // Now 15
+        const BOX_GRID = document.getElementById('box-grid');
+        const SCORE_DISPLAY = document.getElementById('score-display');
+        const ROLL_DICE_BTN = document.getElementById('roll-dice-btn');
+        const DICE_STATUS = document.getElementById('dice-status');
+        const MODAL = document.getElementById('question-modal');
+        const MODAL_CONTENT = document.getElementById('modal-content');
+        const GAMEOVER_MODAL = document.getElementById('gameover-modal'); // New modal element
+        const WELCOME_MODAL = document.getElementById('welcome-modal'); // New welcome modal
+        const START_GAME_BTN = document.getElementById('start-game-btn'); // New start button
+        const FINAL_SCORE_DISPLAY = document.getElementById('final-score-display'); // New final score display
+        const QUESTION_TEXT = document.getElementById('question-text');
+        const BOX_NUM_DISPLAY = document.getElementById('box-number-display');
+        const ANSWER_SECTION = document.getElementById('answer-section');
+        const OPTIONS_CONTAINER = document.getElementById('options-container');
+        const RESULT_SECTION = document.getElementById('result-section');
+        const RESULT_MESSAGE = document.getElementById('result-message');
+        const EXPLANATION_TEXT = document.getElementById('explanation-text');
+        const SUBMIT_ANSWER_BTN = document.getElementById('submit-answer-btn');
+        const CLOSE_MODAL_BTN = document.getElementById('close-modal-btn');
+
+
+        /**
+         * Utility function to shuffle an array.
+         * @param {Array} array 
+         */
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        /**
+         * Initializes the game by shuffling questions and rendering boxes.
+         */
+        function initGame() {
+            // 1. Shuffle and assign questions (questions are already structured for the boxes)
+            gameState.questions = [...ZAKAT_QUESTIONS];
+            
+            // 2. Render boxes
+            renderBoxes();
+
+            // 3. Setup event listeners
+            ROLL_DICE_BTN.addEventListener('click', rollDice);
+            SUBMIT_ANSWER_BTN.addEventListener('click', checkAnswer);
+            CLOSE_MODAL_BTN.addEventListener('click', closeModal); 
+            START_GAME_BTN.addEventListener('click', startGame); // New listener for start button
+
+            // Start with the welcome modal open and game controls disabled
+            ROLL_DICE_BTN.disabled = true;
+            WELCOME_MODAL.classList.remove('hidden');
+
+            console.log("Game Zakat siap dimulai!");
+        }
+
+        /**
+         * Starts the game by closing the welcome modal and enabling controls.
+         */
+        function startGame() {
+            // Animate out the welcome modal
+            const welcomeContent = document.getElementById('welcome-content');
+            welcomeContent.classList.remove('modal-enter-active');
+            welcomeContent.classList.add('modal-enter');
+            
+            // Perbarui petunjuk di pop-up selamat datang sesuai perubahan poin (bold sudah diperbaiki di HTML)
+            // Tidak perlu update di sini lagi karena sudah diatur di HTML markup.
+
+            setTimeout(() => {
+                WELCOME_MODAL.classList.add('hidden');
+                ROLL_DICE_BTN.disabled = false; // Enable controls
+            }, 300);
+        }
+
+        /**
+         * Renders the 15 interactive boxes on the screen.
+         */
+        function renderBoxes() {
+            BOX_GRID.innerHTML = '';
+            for (let i = 1; i <= NUM_BOXES; i++) {
+                const isOpened = gameState.openedBoxes.has(i);
+                const boxDiv = document.createElement('div');
+                boxDiv.id = `box-${i}`;
+                // Grid-cols-5 is maintained, creating 3 rows of 5 boxes
+                boxDiv.className = `zakat-box rounded-2xl shadow-xl ${isOpened ? 'opened' : ''}`;
+                boxDiv.setAttribute('data-box-id', i);
+                boxDiv.innerHTML = `<div class="box-paper">${isOpened ? (i < 10 ? '0' + i : i) : i}</div>`;
+                
+                if (!isOpened) {
+                    boxDiv.addEventListener('click', handleBoxClick);
+                }
+
+                BOX_GRID.appendChild(boxDiv);
+            }
+        }
+
+        /**
+         * Simulates a random number roll (1-15) and highlights the corresponding box,
+         * setting the mandatory box selection.
+         */
+        function rollDice() {
+            // 1. Dapatkan daftar kotak yang belum dibuka (nomor 1 sampai 15)
+            const unopenedBoxes = [];
+            for (let i = 1; i <= NUM_BOXES; i++) {
+                if (!gameState.openedBoxes.has(i)) {
+                    unopenedBoxes.push(i);
+                }
+            }
+
+            if (unopenedBoxes.length === 0) {
+                DICE_STATUS.textContent = "Semua kotak sudah terbuka! Klik Main Lagi untuk mengulang.";
+                ROLL_DICE_BTN.disabled = true;
+                showGameOverModal(); 
+                return;
+            }
+
+            // Clear previous highlight
+            document.querySelectorAll('.highlight-box').forEach(el => el.classList.remove('highlight-box'));
+            ROLL_DICE_BTN.disabled = true;
+            DICE_STATUS.textContent = "Mengocok nomor kotak acak...";
+            gameState.diceRollResult = null; // Clear previous result before rolling
+
+            // Simulate rolling animation
+            const rollInterval = setInterval(() => {
+                // Temporary roll uses the full range of boxes (1 to 15) for visual effect
+                const tempRoll = Math.floor(Math.random() * NUM_BOXES) + 1; 
+                DICE_STATUS.textContent = `Nomor Acak: ${tempRoll}`;
+            }, 100);
+
+            // Stop simulation and get final result
+            setTimeout(() => {
+                clearInterval(rollInterval);
+                
+                // 2. Pilih nomor acak HANYA dari kotak yang belum dibuka
+                const randomIndex = Math.floor(Math.random() * unopenedBoxes.length);
+                const roll = unopenedBoxes[randomIndex];
+                
+                gameState.diceRollResult = roll;
+                
+                const targetBox = document.getElementById(`box-${roll}`);
+
+                // Box 'roll' pasti tersedia karena dipilih dari list 'unopenedBoxes'
+                if (targetBox) {
+                    // Highlight box yang WAJIB dipilih
+                    targetBox.classList.add('highlight-box');
+                    DICE_STATUS.textContent = `Nomor yang diundi: ${roll}. Silakan Klik Kotak ${roll} (Wajib dipilih)`;
+                } else {
+                    // Seharusnya tidak terjadi, tapi untuk jaga-jaga
+                    DICE_STATUS.textContent = "Error: Kotak yang diundi tidak ditemukan.";
+                }
+
+                ROLL_DICE_BTN.disabled = false;
+            }, 1000); // 1 second roll time
+        }
+
+        /**
+         * Handles click on a box. Enforces dice roll selection.
+         * @param {Event} event 
+         */
+        function handleBoxClick(event) {
+            const boxDiv = event.currentTarget;
+            const boxId = parseInt(boxDiv.getAttribute('data-box-id'));
+            
+            // 1. Must Roll Dice first
+            if (gameState.diceRollResult === null) {
+                // Teks diubah menjadi 'di samping', bintang-bintang dihilangkan
+                DICE_STATUS.textContent = "Harap kocok tombol di samping terlebih dahulu (🎲)!";
+                return;
+            }
+
+            const roll = gameState.diceRollResult;
+            
+            // 2. Enforce selection rule:
+            // Karena rollDice sekarang hanya menghasilkan kotak yang belum dibuka,
+            // maka kotak yang diklik HARUS sama dengan hasil undian.
+            if (boxId !== roll) {
+                DICE_STATUS.textContent = `Anda harus memilih Kotak ${roll} yang telah diundi!`;
+                return;
+            }
+            
+            // Selection is valid 
+            
+            // Remove highlight after selection
+            document.querySelectorAll('.highlight-box').forEach(el => el.classList.remove('highlight-box'));
+
+            // Reset dice state after a valid selection
+            gameState.diceRollResult = null;
+            DICE_STATUS.textContent = "Kotak dipilih. Jawab pertanyaan!";
+
+            // Set current state and show modal
+            gameState.currentBoxId = boxId;
+            showModal(boxId);
+        }
+
+        /**
+         * Displays the question pop-up and generates radio options.
+         * @param {number} boxId 
+         */
+        function showModal(boxId) {
+            const questionIndex = boxId - 1; 
+            const questionData = gameState.questions[questionIndex];
+            
+            BOX_NUM_DISPLAY.textContent = boxId;
+            QUESTION_TEXT.textContent = questionData.q;
+            
+            // Generate radio options
+            OPTIONS_CONTAINER.innerHTML = '';
+            questionData.options.forEach((optionText) => {
+                // Extract option key (A, B, C, D) from text
+                const optionKey = optionText.charAt(0); 
+
+                const label = document.createElement('label');
+                label.className = 'radio-option';
+                
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = 'quiz-answer';
+                input.value = optionKey;
+                input.className = 'mr-3 h-5 w-5 text-blue-600 border-gray-300 focus:ring-blue-500';
+
+                const span = document.createElement('span');
+                span.className = 'option-label text-base font-medium text-gray-700';
+                span.textContent = optionText;
+
+                label.appendChild(input);
+                label.appendChild(span);
+                OPTIONS_CONTAINER.appendChild(label);
+            });
+
+            // Reset modal state
+            RESULT_SECTION.classList.add('hidden');
+            ANSWER_SECTION.classList.remove('hidden');
+            SUBMIT_ANSWER_BTN.disabled = false;
+            SUBMIT_ANSWER_BTN.classList.remove('bg-gray-400');
+            SUBMIT_ANSWER_BTN.classList.add('bg-blue-600', 'hover:bg-blue-700');
+            
+            // Show modal with animation (pop-up)
+            MODAL.classList.remove('hidden');
+            MODAL_CONTENT.classList.remove('modal-enter-active');
+            MODAL_CONTENT.classList.add('modal-enter');
+            setTimeout(() => {
+                MODAL_CONTENT.classList.remove('modal-enter');
+                MODAL_CONTENT.classList.add('modal-enter-active');
+            }, 10);
+        }
+
+        /**
+         * Checks the user's selected radio button answer.
+         */
+        function checkAnswer() {
+            const selectedOption = document.querySelector('input[name="quiz-answer"]:checked');
+            
+            if (!selectedOption) {
+                // Instead of showing a message in the result section, show a temporary notification.
+                DICE_STATUS.textContent = "Pilih salah satu jawaban terlebih dahulu!";
+                setTimeout(() => {
+                     DICE_STATUS.textContent = "Kotak dipilih. Jawab pertanyaan!";
+                }, 2000);
+                return;
+            }
+
+            const userAnswerKey = selectedOption.value; // 'A', 'B', 'C', or 'D'
+
+            const boxId = gameState.currentBoxId;
+            const questionData = gameState.questions[boxId - 1];
+            const correctAnswerKey = questionData.a; 
+            
+            let isCorrect = (userAnswerKey === correctAnswerKey);
+
+            // Update UI to show result/discussion section
+            ANSWER_SECTION.classList.add('hidden');
+            RESULT_SECTION.classList.remove('hidden');
+            
+            if (isCorrect) {
+                RESULT_MESSAGE.textContent = "BENAR! Jawaban Anda TEPAT!";
+                RESULT_MESSAGE.classList.add('text-green-600');
+                RESULT_MESSAGE.classList.remove('text-red-600');
+                // Mengubah skor yang ditambahkan menjadi POINTS_PER_CORRECT_ANSWER (10)
+                updateScore(POINTS_PER_CORRECT_ANSWER); 
+            } else {
+                RESULT_MESSAGE.textContent = "SALAH! Jawaban yang Benar adalah " + correctAnswerKey + ".";
+                RESULT_MESSAGE.classList.add('text-red-600');
+                RESULT_MESSAGE.classList.remove('text-green-600');
+            }
+
+            // Display explanation (discussion)
+            EXPLANATION_TEXT.innerHTML = `Penjelasan: ${questionData.exp}`;
+            
+            // Mark box as opened
+            gameState.openedBoxes.add(boxId);
+            const boxDiv = document.getElementById(`box-${boxId}`);
+            if (boxDiv) {
+                boxDiv.classList.add('opened');
+                boxDiv.removeEventListener('click', handleBoxClick);
+                boxDiv.querySelector('.box-paper').textContent = isCorrect ? '✅' : '❌';
+            }
+
+            // Check for game end
+            if (gameState.openedBoxes.size === NUM_BOXES) {
+                // If game is over, prepare to show the game over modal after closing the question modal
+                CLOSE_MODAL_BTN.textContent = "Lihat Skor Akhir";
+            }
+        }
+
+        /**
+         * Closes the question modal and checks if the game is over.
+         */
+        function closeModal() {
+            MODAL_CONTENT.classList.remove('modal-enter-active');
+            MODAL_CONTENT.classList.add('modal-enter');
+            setTimeout(() => {
+                MODAL.classList.add('hidden');
+                gameState.currentBoxId = null;
+
+                // Check for game end after the question is answered and modal is closing
+                if (gameState.openedBoxes.size === NUM_BOXES) {
+                    showGameOverModal();
+                }
+            }, 300);
+        }
+
+        /**
+         * Displays the final score and congratulations message in a modal.
+         */
+        function showGameOverModal() {
+            FINAL_SCORE_DISPLAY.textContent = gameState.score;
+            GAMEOVER_MODAL.classList.remove('hidden');
+            
+            // Apply modal entry animation
+            const gameOverContent = document.getElementById('gameover-content');
+            gameOverContent.classList.remove('modal-enter-active');
+            gameOverContent.classList.add('modal-enter');
+            setTimeout(() => {
+                gameOverContent.classList.remove('modal-enter');
+                gameOverContent.classList.add('modal-enter-active');
+            }, 10);
+        }
+
+        /**
+         * Updates the score displayed on the screen.
+         * @param {number} points 
+         */
+        function updateScore(points) {
+            gameState.score += points;
+            SCORE_DISPLAY.textContent = `Skor: ${gameState.score}`;
+        }
+
+        window.initGame = initGame;
+    </script>
+</body>
+</html>
